@@ -1,0 +1,38 @@
+# AEV 与公交竞争的交通枢纽环境
+
+Python 3.10+。在仓库目录安装并运行验证，避免使用 Python 的 -O 参数，以保留守恒断言。
+
+```bash
+python -m pip install -r requirements.txt
+python TransportHub_BUS_TEST.py
+```
+
+## 运行一次决策
+
+```python
+from TransportHub_BUS_ENV import EnvConfig, GameManager
+env = GameManager(config=EnvConfig(debug=True))
+obs, info = env.reset(seed=42)
+obs, reward, terminated, truncated, info = env.step([0.2, 0.4])
+print(info["stage"], info["state"])
+env.export("episode.json")
+```
+
+动作依次为加价比例、充电阈值。默认连续区间均为 [0,1]，levels=5 改用两个 0 到 4 的档位。每次决策保持 30 分钟，默认推进 6 次物理步。默认 1440 分钟截断，期末仍在车上或候车的乘客保留在快照中。收入在登乘时确认。Gymnasium 的 step 和旧式 update 都推进时间，同一阶段只调用其一。直接构造 TransportHub 时默认使用 v3 近似，EnvConfig 默认使用 projection，按冻结队列和当前充电策略推进车辆副本，不预测未来需求或同批选择。公交按班次、容量、回流时间及当前排位预测。
+
+观测顺序见 GameManager.features。车队数量按各自车队规模归一化，空闲车 SoC 分四个等宽区间，人数与平均等待分钟使用 x/(30+x)，时间按一天的正余弦编码。info 中 physical、stage、total 分别为物理步、决策阶段、累计统计，未发生事件的计数可用 .get(key, 0) 读取。debug=True 逐步检查个体和集合一致性。逐事件核对可运行 `python -c "from TransportHub_BUS_TEST import demo; demo()"`。
+
+reward_mode 默认 revenue，仅计 AEV 收入。service 扣除 AEV 等待人分钟、从 AEV 队列直接退出人数及加价变化绝对值对应的成本。system 使用全系统等待与退出，另扣运行消耗。wait_cost、exit_cost、change_cost 和 cost_per_soc 默认均为零，需按实验设定。能量是归一化 SoC，cost_per_soc 为每整块电池对应的能耗成本。首次加价变化相对于 0。
+
+## 替换演示客流
+
+```python
+from TransportHub_BUS_DATA import read_counts, synthetic
+from TransportHub_BUS_ENV import GameManager, EnvConfig
+counts = read_counts("counts.csv")
+env = GameManager(config=EnvConfig(horizon=30*len(counts)),
+                  factory=lambda hub, seed: synthetic(hub, seed, counts))
+obs, info = env.reset(seed=42)
+```
+
+CSV 含 count 列，每行依次为一个半小时的双方式潜在总人数。仅替换人数时，阶段内时刻、出行时间、SoC 和偏好仍为合成值。可在 factory 中改用 StageArrivalProvider 输入旧概率数组，或用 FixedArrivals 传入分钟到乘客列表的映射。每个乘客 ID 全局唯一。自定义有状态需求源请用 factory 每回合重建。旧 AEV 已成交订单量不能直接当作双方式总需求。默认参数仅供调试，未用实测数据标定。
