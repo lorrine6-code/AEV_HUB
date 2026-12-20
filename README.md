@@ -36,3 +36,20 @@ obs, info = env.reset(seed=42)
 ```
 
 CSV 含 count 列，每行依次为一个半小时的双方式潜在总人数。仅替换人数时，阶段内时刻、出行时间、SoC 和偏好仍为合成值。可在 factory 中改用 StageArrivalProvider 输入旧概率数组，或用 FixedArrivals 传入分钟到乘客列表的映射。每个乘客 ID 全局唯一。自定义有状态需求源请用 factory 每回合重建。旧 AEV 已成交订单量不能直接当作双方式总需求。默认参数仅供调试，未用实测数据标定。
+
+## 用 Jupyter 运行
+
+保留同目录的三个 .py 文件。在项目目录执行以下命令，或使用已有的 Jupyter 环境。
+
+```bash
+python -m pip install -r requirements.txt jupyterlab
+python -m jupyterlab
+```
+
+任选一本并点击“运行全部”。调整末尾的运行参数后，重跑参数和结果两个单元即可。
+
+- [ENV 仿真](TransportHub_BUS_ENV.ipynb) 默认运行 120 分钟，逐阶段显示登乘、退出和收入。
+- [DATA 客流](TransportHub_BUS_DATA.ipynb) 可替换半小时人数并核对每 5 分钟的分配。
+- [TEST 验证](TransportHub_BUS_TEST.ipynb) 运行完整测试，可开启 trace 查看固定算例。
+
+各本包含对应脚本的定义，跨模块引用读取磁盘上的 .py 文件。仅修改某本的单元不会更新其他本引用的模块。
