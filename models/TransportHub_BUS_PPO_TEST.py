@@ -5,8 +5,14 @@ from pathlib import Path
 import unittest
 import numpy as np
 import torch
-from TransportHub_BUS_PPO import PPOAgent, PPOConfig, gae
-from TransportHub_BUS_TRAIN import episode
+# 兼容直接按文件路径运行以及 python -m 两种入口。
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from models.TransportHub_BUS_PPO import PPOAgent, PPOConfig, gae
+from models.TransportHub_BUS_TRAIN import episode
 
 
 class PPOTests(unittest.TestCase):

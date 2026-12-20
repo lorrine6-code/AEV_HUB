@@ -5,8 +5,14 @@ import csv
 from pathlib import Path
 from tempfile import mkdtemp
 import torch
-from TransportHub_BUS_ENV import GameManager
-from TransportHub_BUS_PPO import PPOAgent, PPOConfig
+# 兼容直接按文件路径运行以及 python -m 两种入口。
+if not __package__:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from environment.TransportHub_BUS_ENV import GameManager
+from models.TransportHub_BUS_PPO import PPOAgent, PPOConfig
 
 
 def episode(agent, seed, training=True):

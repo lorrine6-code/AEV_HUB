@@ -859,7 +859,7 @@ class GameManager(gym.Env):
         super().reset(seed=seed)
         self.hub, self.arrival_provider = deepcopy(self.template)
         if self.hub is None:
-            from TransportHub_BUS_DATA import synthetic
+            from environment.TransportHub_BUS_DATA import synthetic
 
             self.hub = self.config.build()
             self.arrival_provider = (self.factory or synthetic)(

@@ -1,5 +1,12 @@
 import unittest, math, random
-from TransportHub_BUS_ENV import (
+# 兼容直接按文件路径运行以及 python -m 两种入口。
+if not __package__:
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from environment.TransportHub_BUS_ENV import (
     EPS,
     ElectricVehicle,
     Passenger,
@@ -8,7 +15,7 @@ from TransportHub_BUS_ENV import (
     GameManager,
     EnvConfig,
 )
-from TransportHub_BUS_DATA import StageArrivalProvider
+from environment.TransportHub_BUS_DATA import StageArrivalProvider
 
 
 def demo(verbose=True):
