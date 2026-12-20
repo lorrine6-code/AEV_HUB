@@ -88,3 +88,5 @@ python models/TransportHub_BUS_TRAIN.py --eval runs/对应目录/policy.pt --see
 - episodes.csv 每个模拟日一行。episode_reward 是未折扣单车日收入（元/辆），moving_average_reward 取最近 20 个运营日的均值，初期按已有天数计算。
 - training.csv 每轮一行。average_episode_reward 是本轮平均单车日回报，average_step_reward 是单车每 30 分钟平均回报。两份 CSV 的 daily_revenue 均保留车队总收入（元），按日或按轮日均记录。
 - 分母包含空闲、运行、充电和排队车辆。只允许正数车队。默认训练奖励是原先除以 100 后的 100/30 倍，跨版本比较请使用同一测试客流下的原始收入，避免直接比较价值损失。
+
+训练结束自动将单车累计回报曲线保存到本次运行目录的 episode_reward.png，训练 Notebook 同时内嵌显示。蓝线表示每回合回报，橙线表示最近 20 回合均值，前 20 回合按已有数据计算。

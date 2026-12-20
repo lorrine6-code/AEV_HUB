@@ -38,6 +38,45 @@ def episode(agent, seed, training=True):
     )
 
 
+def plot_rewards(folder):
+    """读取逐日训练日志，生成不依赖图形界面的累计回报图。"""
+    from matplotlib.figure import Figure
+    from matplotlib.ticker import MaxNLocator
+    from matplotlib.font_manager import get_font_names
+
+    folder = Path(folder)
+    with (folder / "episodes.csv").open(encoding="utf8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    days = [int(row["episode"]) for row in rows]
+    rewards = [float(row["episode_reward"]) for row in rows]
+    means = [float(row["moving_average_reward"]) for row in rows]
+
+    fonts = get_font_names()
+    candidates = ("Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK JP", "SimHei")
+    font = next((name for name in candidates if name in fonts), None)
+    labels = ("PPO 训练 · 单车累计回报", "训练回合", "累计回报（元/辆）", "每回合回报", "20 回合滑动平均") if font else (
+        "PPO training | Return per AEV", "Episode", "Return (CNY per AEV)", "Episode return", "20-episode moving average"
+    )
+    fig = Figure(figsize=(9, 4.8), layout="constrained")
+    ax = fig.subplots()
+    marker = "o" if len(days) <= 30 else None
+    ax.plot(days, rewards, color="#528bc4", lw=1.5, marker=marker, label=labels[3])
+    ax.plot(days, means, color="#be5018", lw=2.5, marker=marker, ms=4, label=labels[4])
+    ax.set_title(labels[0], loc="left", fontfamily=font, fontsize=16, pad=18)
+    ax.set_xlabel(labels[1], fontfamily=font)
+    ax.set_ylabel(labels[2], fontfamily=font)
+    if len(days) <= 10:
+        ax.set_xticks(days)
+    else:
+        ax.xaxis.set_major_locator(MaxNLocator(integer=True, nbins=10))
+    ax.grid(axis="y", color="#e0e6ed")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(frameon=False, prop={"family": font} if font else None)
+    path = folder / "episode_reward.png"
+    fig.savefig(path, dpi=200)
+    return path
+
+
 def train(updates=2, days=2, seed=42, root="runs", config=PPOConfig()):
     if min(updates, days) < 1 or seed < 0:
         raise ValueError("check updates, days and seed")
@@ -98,6 +137,7 @@ def train(updates=2, days=2, seed=42, root="runs", config=PPOConfig()):
             f.flush()
             print(row)
             agent.save(folder / "policy.pt")
+    print("累计回报图", plot_rewards(folder))
     return folder
 
 
