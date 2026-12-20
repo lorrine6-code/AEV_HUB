@@ -78,6 +78,13 @@ python models/TransportHub_BUS_TRAIN.py --updates 2 --days 2 --seed 42
 python models/TransportHub_BUS_TRAIN.py --eval runs/对应目录/policy.pt --seed 46
 ```
 
-[核心模型](models/TransportHub_BUS_PPO.ipynb) 使用 27 维观测和默认连续动作空间，输出加价比例、充电阈值。独立 Actor 与 Critic 各有两层 128 单元 Tanh 隐藏层。Actor 输出两组 Beta 参数，按联合对数概率计算 PPO-Clip。训练时将阶段 AEV 收入除以 100，CSV 和终端仍报告原始收入。时间截断使用最后状态的价值自举，GAE 递推不跨日。每次更新后弃用旧轨迹。默认值只用于测试，短期收入变化不能证明收敛。
+[核心模型](models/TransportHub_BUS_PPO.ipynb) 使用 27 维观测和默认连续动作空间，输出加价比例、充电阈值。独立 Actor 与 Critic 各有两层 128 单元 Tanh 隐藏层。Actor 输出两组 Beta 参数，按联合对数概率计算 PPO-Clip。方案二在采样时将阶段 AEV 收入除以全部 AEV 数量，GAE 直接使用单车奖励。默认 30 辆，训练可用 --ev-count 12 调整，评估沿用保存的车队规模。旧权重按原默认 30 辆加载。时间截断使用最后状态的价值自举，GAE 递推不跨日。每次更新后弃用旧轨迹。默认值只用于测试，短期收入变化不能证明收敛。
 
 [模型测试](models/TransportHub_BUS_PPO_TEST.ipynb) 覆盖 GAE 边界、动作范围、联合概率比、随机种子、双网络更新和权重重载。测试及训练均使用模拟需求。
+
+
+### 单车回报与车队收入
+
+- episodes.csv 每个模拟日一行。episode_reward 是未折扣单车日收入（元/辆），moving_average_reward 取最近 20 个运营日的均值，初期按已有天数计算。
+- training.csv 每轮一行。average_episode_reward 是本轮平均单车日回报，average_step_reward 是单车每 30 分钟平均回报。两份 CSV 的 daily_revenue 均保留车队总收入（元），按日或按轮日均记录。
+- 分母包含空闲、运行、充电和排队车辆。只允许正数车队。默认训练奖励是原先除以 100 后的 100/30 倍，跨版本比较请使用同一测试客流下的原始收入，避免直接比较价值损失。

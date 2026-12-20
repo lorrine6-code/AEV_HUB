@@ -20,7 +20,7 @@ class PPOConfig:
     grad_norm: float = 0.5
     epochs: int = 10
     batch: int = 64
-    reward_scale: float = 100.0
+    ev_count: int = 30  # 车队总数，随策略保存，供评估还原
 
 
 def gae(rewards, values, next_values, terminated, truncated, c):
@@ -56,7 +56,7 @@ class PPOAgent(nn.Module):
     def __init__(self, config=PPOConfig()):
         super().__init__()
         self.config = c = config
-        if min(c.batch, c.epochs, c.reward_scale) <= 0:
+        if min(c.batch, c.epochs, c.ev_count) <= 0:
             raise ValueError("invalid PPO configuration")
         self.actor = mlp(c.hidden, 4, 0.01)
         self.critic = mlp(c.hidden, 1, 1.0)
@@ -87,7 +87,7 @@ class PPOAgent(nn.Module):
         ]
         with torch.no_grad():
             adv, target = gae(
-                r / c.reward_scale,
+                r,  # 采样时已转换为单车阶段收入
                 self.critic(x).flatten(),
                 self.critic(nxt).flatten(),
                 term,
@@ -127,6 +127,7 @@ class PPOAgent(nn.Module):
     @classmethod
     def load(cls, path):
         data = torch.load(path, map_location="cpu", weights_only=True)
+        data["config"].pop("reward_scale", None)  # 旧版默认30辆策略可继续推理
         model = cls(PPOConfig(**data["config"]))
         model.load_state_dict(data["weights"])
         return model.eval()

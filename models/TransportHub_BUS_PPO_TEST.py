@@ -5,6 +5,7 @@ from pathlib import Path
 import unittest
 import numpy as np
 import torch
+
 # 兼容直接按文件路径运行以及 python -m 两种入口。
 if not __package__:
     import sys
@@ -19,6 +20,28 @@ class PPOTests(unittest.TestCase):
     def setUp(self):
         torch.manual_seed(42)
         self.agent = PPOAgent()
+
+    def test_per_vehicle(self):
+        from unittest.mock import patch
+
+        with self.assertRaises(ValueError):
+            PPOAgent(PPOConfig(ev_count=0))
+        for n in (12, 30):
+            agent = PPOAgent(PPOConfig(ev_count=n, epochs=1))
+            steps, stats = episode(agent, 42)
+            self.assertEqual(stats["fleet_size"], n)
+            self.assertGreater(stats["aev_revenue"], 0)
+            self.assertAlmostEqual(stats["episode_reward"] * n, stats["aev_revenue"])
+            with patch("models.TransportHub_BUS_PPO.gae", wraps=gae) as spy:
+                agent.update(steps)
+                rewards = spy.call_args.args[0]
+                np.testing.assert_allclose(
+                    rewards.numpy(), [t[3] for t in steps], rtol=1e-6
+                )
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "test.pt"
+                agent.save(path)
+                self.assertEqual(PPOAgent.load(path).config.ev_count, n)
 
     def test_gae(self):
         args = [
