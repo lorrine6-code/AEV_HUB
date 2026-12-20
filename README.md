@@ -53,3 +53,24 @@ python -m jupyterlab
 - [TEST 验证](TransportHub_BUS_TEST.ipynb) 运行完整测试，可开启 trace 查看固定算例。
 
 各本包含对应脚本的定义，跨模块引用读取磁盘上的 .py 文件。仅修改某本的单元不会更新其他本引用的模块。
+
+## 基础 Beta-PPO 快速验证
+
+Python 3.10+，使用 CPU。安装项目依赖后直接运行 [训练 Notebook](TransportHub_BUS_TRAIN.ipynb)，或在项目目录执行
+
+```bash
+python -m pip install -r requirements.txt
+python TransportHub_BUS_TEST.py
+python TransportHub_BUS_PPO_TEST.py
+python TransportHub_BUS_TRAIN.py --updates 2 --days 2 --seed 42
+```
+
+默认每轮用同一策略收集两天，每天独立重置。训练种子依次为 42 至 45，最后重载权重，使用种子 46 和分布均值动作做一天评估。每次新建 runs/ 下的目录，training.csv 记录每轮平均日收入（元）与训练指标，policy.pt 保存网络配置和权重，供推理使用，不含优化器状态。单独评估时替换下方示例路径。
+
+```bash
+python TransportHub_BUS_TRAIN.py --eval runs/对应目录/policy.pt --seed 46
+```
+
+[核心模型](TransportHub_BUS_PPO.ipynb) 使用 27 维观测和默认连续动作空间，输出加价比例、充电阈值。独立 Actor 与 Critic 各有两层 128 单元 Tanh 隐藏层。Actor 输出两组 Beta 参数，按联合对数概率计算 PPO-Clip。训练时将阶段 AEV 收入除以 100，CSV 和终端仍报告原始收入。时间截断使用最后状态的价值自举，GAE 递推不跨日。每次更新后弃用旧轨迹。默认值只用于测试，短期收入变化不能证明收敛。
+
+[模型测试](TransportHub_BUS_PPO_TEST.ipynb) 覆盖 GAE 边界、动作范围、联合概率比、随机种子、双网络更新和权重重载。测试及训练均使用模拟需求。
